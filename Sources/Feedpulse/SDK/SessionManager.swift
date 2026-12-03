@@ -47,7 +47,7 @@ actor SessionManager {
         var keyResetUsed = false
         while true {
             let challenge: ChallengeResponse = try await post("/v1/native/challenge", ["pk": config.publicKey])
-            let payload = try await config.attestation.payload(forChallenge: challenge.challenge)
+            let payload = try await attestationPayload(forChallenge: challenge.challenge)
             let body: [String: Any] = [
                 "pk": config.publicKey, "platform": "ios", "appId": config.appId,
                 "challenge": challenge.challenge, "attestation": payload.json,
@@ -71,6 +71,21 @@ actor SessionManager {
                     throw FeedpulseError.api(e)
                 }
             }
+        }
+    }
+
+    /// 独自の `FeedpulseAttestationProvider` が投げる任意のエラーを `FeedpulseError` に揃える（前回値へのフォールバックが効くように）。
+    private func attestationPayload(forChallenge challenge: String) async throws -> FeedpulseAttestationPayload {
+        do {
+            return try await config.attestation.payload(forChallenge: challenge)
+        } catch let error as FeedpulseError {
+            throw error
+        } catch is CancellationError {
+            throw FeedpulseError.cancelled
+        } catch let error as URLError where error.code == .cancelled {
+            throw FeedpulseError.cancelled
+        } catch {
+            throw FeedpulseError.attestationUnavailable(String(describing: error))
         }
     }
 

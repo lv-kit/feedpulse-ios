@@ -36,6 +36,7 @@ public enum FeedpulseAttestationPayload: Equatable, Sendable {
 /// アプリ証明の提供元。本番は `AppAttestProvider`。単体テストでは差し替える。
 public protocol FeedpulseAttestationProvider: Sendable {
     /// サーバーが発行した `challenge` に対する証明を作る。
+    /// `FeedpulseError` 以外を投げると、SDK がキャンセルは `.cancelled`、それ以外はエラーの内容を持つ `.attestationUnavailable` に包む。
     func payload(forChallenge challenge: String) async throws -> FeedpulseAttestationPayload
     /// サーバーがこの証明を受理した。鍵を使い続けてよい。
     func accepted(_ payload: FeedpulseAttestationPayload) async
