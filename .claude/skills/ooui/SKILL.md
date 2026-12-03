@@ -159,7 +159,7 @@ components/project/ProjectDetail.tsx
 
 1つのコミットにリネームとロジック変更を混ぜない。混ざるとレビューで「これは意図した挙動変更か、リネームの副作用か」が判別できなくなる。
 
-Git の運用（ブランチの切り方、PR の作り方）は `development-delivery` ルール（`rules/development-delivery.md`。Claude Code ではスキル `development-delivery`）に従う。矯正のために PR を分割しない。
+Git の運用（ブランチの切り方、PR の作り方）は `development-delivery` スキル（`.claude/skills/development-delivery/`）に従う。矯正のために PR を分割しない。
 
 ## 違反例と修正例
 
