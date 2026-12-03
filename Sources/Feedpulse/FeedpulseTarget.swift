@@ -74,15 +74,15 @@ public struct FeedpulseTarget: Codable, Equatable, Sendable {
     }
 }
 
-// MARK: - 上限と正規化（ingest の `TARGET_LIMITS`（shared/context.ts）と同じ値。超過は ingest が target ごと捨てるので SDK 側で切る）
+// MARK: - 上限と正規化（id / screen / path は ingest の `MAX_TARGET_*`（shared/context.ts）と同じ値。超過した id・path・画面名は ingest が target ごと捨てるので SDK 側で切る）
 
 public enum FeedpulseTargetLimits {
-    public static let id = 200
+    public static let id = 128
     public static let screen = 512
     public static let path = 512
     public static let defaultLabel = 100
     public static let maxLabel = 200
-    /// rect の各値の絶対値上限（超えると ingest は target ごと捨てる）。
+    /// rect の各値の絶対値上限。超えるときは SDK が rect を省く。
     public static let rectAbs = 1_000_000.0
 }
 
