@@ -17,13 +17,13 @@ PR 作成前に、次をローカルで実行する（CI では検証しない�
 
 - `swift test`: macOS で実行（UIKit 依存のピッカーを除く）
 - `xcodebuild build -scheme Feedpulse -destination 'generic/platform=iOS Simulator'`: ビルド
-- `xcodebuild test -scheme Feedpulse -destination 'platform=iOS Simulator,name=iPhone 16e,OS=26.1'`: シミュレーターでの全テスト（機種名と OS は `xcrun simctl list devices available` で確認する）
+- `xcodebuild test -scheme Feedpulse -destination 'platform=iOS Simulator,name=iPhone Air,OS=26.5'`: シミュレーターでの全テスト（機種名と OS は `xcrun simctl list devices available` で確認する）
 
 実機の App Attest は自動テストで確認できない（README の「既知の限界」）。
 
 ## CI の方針
 
-デプロイ作業以外の検証用CI（GitHub Actions 等）は作らない。PR 作成前に `xcodebuild build -scheme Feedpulse -destination 'generic/platform=iOS Simulator'` と `xcodebuild test -scheme Feedpulse -destination 'platform=iOS Simulator,name=iPhone 16e,OS=26.1'`（機種名と OS は `xcrun simctl list devices available` で利用可能な iPhone シミュレーターを確認する） をローカルで実行し、すべて成功させる。実行できない場合や失敗した場合は PR を作成しない。CI を追加してよいのはデプロイ作業だけ。
+デプロイ作業以外の検証用CI（GitHub Actions 等）は作らない。PR 作成前に「検証」の 3 コマンドをローカルで実行し、すべて成功させる。実行できない場合や失敗した場合は PR を作成しない。CI を追加してよいのはデプロイ作業だけ。
 
 Branch protection に必須ステータスチェック `CI` が残っている場合は外す（ワークフローを廃止したため、残すと PR が merge できなくなる）。
 
