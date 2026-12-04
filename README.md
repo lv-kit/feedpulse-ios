@@ -232,5 +232,6 @@ id / screen / path の上限は ingest の `MAX_TARGET_*` と同じ。超過し�
 
 ```sh
 swift test   # macOS: 契約テスト・再送・キャッシュ・検証・target 型（UIKit 依存のピッカーを除く）
-xcodebuild test -scheme Feedpulse -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+# 機種名と OS は `xcrun simctl list devices available` で確認する
+xcodebuild test -scheme Feedpulse -destination 'platform=iOS Simulator,name=iPhone 16e,OS=26.1'
 ```
