@@ -76,6 +76,40 @@ final class ClientTests: XCTestCase {
         XCTAssertNil(h.client.lastRefreshError)
     }
 
+    /// 独自 provider が `FeedpulseError` 以外を投げても、前回値へフォールバックする。
+    func testCustomAttestationProviderErrorFallsBackToCache() async throws {
+        struct ProviderError: Error {}
+        struct FailingProvider: FeedpulseAttestationProvider {
+            let error: any Error & Sendable
+            func payload(forChallenge challenge: String) async throws -> FeedpulseAttestationPayload { throw error }
+            func accepted(_ payload: FeedpulseAttestationPayload) async {}
+            func rejected(_ payload: FeedpulseAttestationPayload) async {}
+        }
+        let store = MemoryConfigStore()
+        contract.serve()
+        try await harness(store: store).client.refresh(force: true)
+
+        func engine(_ error: any Error & Sendable) -> FeedpulseEngine {
+            var configuration = FeedpulseConfiguration(publicKey: "pk_example", appId: "com.example.app")
+            configuration.urlSession = makeMockSession()
+            configuration.attestation = FailingProvider(error: error)
+            return FeedpulseEngine(config: configuration, env: TestClock().environment(), store: store)
+        }
+
+        let result = try await engine(ProviderError()).loadConfig(force: true)
+        XCTAssertTrue(result.isStale)
+        guard case .attestationUnavailable = result.error else { return XCTFail("\(String(describing: result.error))") }
+
+        for cancellation: any Error & Sendable in [CancellationError(), URLError(.cancelled)] {
+            do {
+                _ = try await engine(cancellation).loadConfig(force: true)
+                XCTFail("キャンセルは前回値にフォールバックせず投げる")
+            } catch {
+                XCTAssertEqual(error as? FeedpulseError, .cancelled)
+            }
+        }
+    }
+
     func testFailureWithoutCacheThrows() async {
         let h = harness(maxAttempts: 1)
         contract.serve(["/v1/config": { _ in .failure(.timedOut) }])
