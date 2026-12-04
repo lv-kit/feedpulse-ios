@@ -187,6 +187,24 @@ final class ResolverTests: XCTestCase {
         XCTAssertTrue(t.path!.hasSuffix("WKWebView[0]"), t.path ?? "")
     }
 
+    func testWebScreenKeepsOnlyHTTPURLs() {
+        XCTAssertEqual(TargetResolver.webScreen(URL(string: "https://u:p@example.com/a?t=1#f")), "https://example.com/a")
+        XCTAssertEqual(TargetResolver.webScreen(URL(string: "HTTP://example.com/a"))?.lowercased(), "http://example.com/a")
+        for raw in ["about:blank", "file:///var/mobile/index.html", "data:text/html,hi", "myapp://open"] {
+            XCTAssertNil(TargetResolver.webScreen(URL(string: raw)), raw)
+        }
+        XCTAssertNil(TargetResolver.webScreen(nil))
+    }
+
+    func testWebViewWithNonHTTPURLFallsBackToScreenName() {
+        let web = WKWebView(frame: CGRect(x: 0, y: 100, width: 390, height: 500))
+        root.view.addSubview(web)
+        web.load(URLRequest(url: URL(string: "about:blank")!))
+        XCTAssertEqual(web.url?.scheme, "about")
+        XCTAssertEqual(resolve(100, 200, screen: "Help").screen, "Help")
+        XCTAssertEqual(resolve(100, 200).screen, "UIViewController")
+    }
+
     func testTopViewControllerFollowsNavigationAndPresentation() {
         final class DetailVC: UIViewController {}
         let nav = UINavigationController(rootViewController: UIViewController())

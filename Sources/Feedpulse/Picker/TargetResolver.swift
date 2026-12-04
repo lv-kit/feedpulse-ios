@@ -28,7 +28,7 @@ enum TargetResolver {
         target.path = path(of: subject, in: window)
         target.rect = rect(of: subject, in: window)
         target.label = explicit?.label ?? safeLabel(of: subject)
-        target.screen = webView.flatMap { urlWithoutQuery($0.url) }
+        target.screen = webView.flatMap { webScreen($0.url) }
             ?? screenName
             ?? topViewControllerName(of: window)
         return TargetSanitizer.sanitize(target, labelLimit: labelLimit)
@@ -150,9 +150,11 @@ enum TargetResolver {
         return f.width * f.height
     }
 
-    /// クエリとフラグメントは落とす（トークン等が混ざりうるため）。
-    private static func urlWithoutQuery(_ url: URL?) -> String? {
-        guard let url, var c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+    /// WebView の URL を `screen` に使える形にする。クエリとフラグメントは落とす（トークン等が混ざりうるため）。
+    /// http / https 以外（`file:` / `about:` など）は ingest が target ごと捨てるので nil（画面名へフォールバックする）。
+    static func webScreen(_ url: URL?) -> String? {
+        guard let url, var c = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let scheme = c.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return nil }
         c.query = nil
         c.fragment = nil
         c.user = nil

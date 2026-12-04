@@ -28,7 +28,7 @@ public struct FeedpulseTarget: Codable, Equatable, Sendable {
 
     /// 既定は `.ios`。React Native ブリッジは `.reactNative` に差し替える。
     public var platform: Platform
-    /// 画面名（`UIViewController` の型名、または顧客が渡した名前）。WebView 上のタップは URL。
+    /// 画面名（`UIViewController` の型名、または顧客が渡した名前）。WebView 上のタップは http / https の URL。
     public var screen: String?
     /// 明示 ID（優先）。`accessibilityIdentifier` または `.feedpulseId(...)`。
     public var id: String?

@@ -208,7 +208,7 @@ let target = try await Feedpulse.pickTarget()   // async 版。Task キャンセ
 - UIKit: タップ座標で `hitTest`。`accessibilityIdentifier`（祖先で最も近いもの）を明示 ID として採用。
 - SwiftUI: `.feedpulseId("pay-button", label: "Pay")`。自動取得はホスティングビュー止まりなので明示 ID を前提にする。
 - 明示 ID（UIKit の identifier / SwiftUI の目印）は自動取得より優先。複数あれば面積が最小のもの。
-- `WKWebView` 上のタップは WebView 全体の frame と URL（クエリ・フラグメントなし）。
+- `WKWebView` 上のタップは WebView 全体の frame と URL（クエリ・フラグメントなし）。URL が http / https 以外（`file:` / `about:` など）のときは、URL の代わりに画面名を使う。
 - 取得しない: `UITextField` / `UITextView` の値、secure 入力に紐づく label、スクリーンショット。
 - `label` は `accessibilityLabel` の先頭 N 文字（既定 100、上限 200）。
 
