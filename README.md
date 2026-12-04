@@ -222,9 +222,9 @@ let target = try await Feedpulse.pickTarget()   // async 版。Task キャンセ
   "rect": { "x": 20, "y": 100, "w": 100, "h": 40 }, "label": "Pay" }
 ```
 
-上限（UTF-16）: id 200 / screen 512 / path 512（超過時は末尾を残し `…>` 前置）/ label 100〜200。制御文字は除去。
+上限（UTF-16）: id 128 / screen 512 / path 512（超過時は末尾を残し `…>` 前置）/ label 100〜200。制御文字は除去。
 `rect` は window 座標の pt（整数丸め）。`platform` は既定 `ios`、RN ブリッジは `.reactNative`（`"react-native"`）に差し替える。
-上限は ingest の `TARGET_LIMITS`と同じ。超過すると ingest は target ごと捨てるため SDK 側で切る。`rect` は各値の絶対値 1,000,000 以下・w/h 非負、範囲外は rect を省く。id と path のどちらかが無い target も捨てられる（SDK は path を常に付ける）。
+id / screen / path の上限は ingest の `MAX_TARGET_*` と同じ。超過した id・path・画面名があると ingest は target ごと捨てるため SDK 側で切る。`screen` が http / https 以外の scheme を持つ URL の場合も ingest は target ごと捨てる。`rect` は SDK が各値の絶対値 1,000,000 以下・w/h 非負に限り、範囲外は rect を省く（ingest は各値が有限の数値かだけを検査する）。
 
 ## テスト
 

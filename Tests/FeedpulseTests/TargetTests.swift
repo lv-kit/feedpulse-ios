@@ -31,6 +31,11 @@ final class TargetTests: XCTestCase {
         XCTAssertEqual(s.label?.count, 30)
     }
 
+    func testLongIdIsTruncatedToIngestLimit() {
+        let s = TargetSanitizer.sanitize(FeedpulseTarget(id: String(repeating: "i", count: 200)))
+        XCTAssertEqual(s.id?.utf16.count, 128)
+    }
+
     func testLabelLimitCappedAtMax() {
         let s = TargetSanitizer.sanitize(FeedpulseTarget(label: String(repeating: "a", count: 999)), labelLimit: 9999)
         XCTAssertEqual(s.label?.count, FeedpulseTargetLimits.maxLabel)
@@ -45,7 +50,7 @@ final class TargetTests: XCTestCase {
 
     func testLimitsMatchIngest() {
         XCTAssertEqual(FeedpulseTargetLimits.screen, 512)
-        XCTAssertEqual(FeedpulseTargetLimits.id, 200)
+        XCTAssertEqual(FeedpulseTargetLimits.id, 128)
         XCTAssertEqual(FeedpulseTargetLimits.path, 512)
         XCTAssertEqual(FeedpulseTargetLimits.maxLabel, 200)
         XCTAssertEqual(FeedpulseTargetLimits.rectAbs, 1_000_000)
