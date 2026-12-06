@@ -1,6 +1,10 @@
 .build/
 .swiftpm/
 *.xcodeproj
+!Example/Example.xcodeproj
 xcuserdata/
 DerivedData/
 .DS_Store
+node_modules/
+/e2e/.e2e/
+build/

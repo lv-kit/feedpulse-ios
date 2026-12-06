@@ -235,3 +235,17 @@ swift test   # macOS: 契約テスト・再送・キャッシュ・検証・targ
 # 機種名と OS は `xcrun simctl list devices available` で確認する
 xcodebuild test -scheme Feedpulse -destination 'platform=iOS Simulator,name=iPhone 16e,OS=26.1'
 ```
+
+### ピッカーの E2E
+
+`Example/`（最小の iOS アプリ）を起動して、ピッカーの起動・要素の選択・中止を `@e2e-dev/mobile` で検証する。Feedpulse のサーバーには接続しない。
+
+```sh
+xcodebuild build -project Example/Example.xcodeproj -scheme Example \
+  -destination 'platform=iOS Simulator,name=<機種名>' -derivedDataPath build/example
+xcrun simctl install <シミュレーターの名前か UDID> build/example/Build/Products/Debug-iphonesimulator/Example.app
+cd e2e && npm install
+E2E_IOS_DEVICE=<シミュレーターの名前か UDID> npm run test:e2e
+```
+
+`build/` はコミットしない。

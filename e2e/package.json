@@ -1,0 +1,15 @@
+{
+  "name": "feedpulse-ios-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:e2e": "E2E_TELEMETRY_DISABLED=1 e2e run --target ios",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@e2e-dev/mobile": "0.13.1",
+    "@types/node": "^26.6.4",
+    "e2e": "0.26.1",
+    "typescript": "^7.0.2"
+  }
+}
