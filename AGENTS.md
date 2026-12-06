@@ -48,6 +48,7 @@ Branch protection に必須ステータスチェック `CI` が残っている�
 - rebase 禁止（履歴を書き換えない）
 - `main` への取り込みは merge（merge commit または GitHub の merge。rebase merge は使わない）
 - `git commit --no-verify` 禁止（フックを迂回しない）
+- 新規作業（ブランチ・worktree を切る、実装・修正に着手する）の前に、`git fetch origin` で最新の `origin/main` を取り込み、ブランチは最新の `origin/main` から切る。既存の作業ブランチで再開するときも、先に最新の `origin/main` を取り込む（rebase は使わず merge）
 
 ## 秘密情報
 
