@@ -10,6 +10,8 @@ FeedPulse（Cloudflare Workers 上のフィードバック収集・配信 SaaS�
 - Swift Package（`Package.swift`、iOS 15+ / macOS 12+）。ライブラリ `Feedpulse` 1つ。CocoaPods 用に `Feedpulse.podspec` もある
 - `Sources/Feedpulse/SDK/`: 送信・設定取得・検証・App Attest。`Sources/Feedpulse/Picker/`: 該当箇所ピッカー（UIKit 依存）
 - `Tests/FeedpulseTests/`: 単体テスト。`Fixtures/` は契約 fixture（下記）
+- `Example/`: ピッカーの動作確認用の最小 iOS アプリ（`Example.xcodeproj`。`Package.swift` のルートをローカル依存で使う。SDK のコードは含まない）
+- `e2e/`: `@e2e-dev/mobile` による Example のピッカー E2E（`e2e.config.ts`、`tests/`）
 
 ## 検証
 
@@ -18,6 +20,8 @@ PR 作成前に、次をローカルで実行する（CI では検証しない�
 - `swift test`: macOS で実行（UIKit 依存のピッカーを除く）
 - `xcodebuild build -scheme Feedpulse -destination 'generic/platform=iOS Simulator'`: ビルド
 - `xcodebuild test -scheme Feedpulse -destination 'platform=iOS Simulator,name=iPhone Air,OS=26.5'`: シミュレーターでの全テスト（機種名と OS は `xcrun simctl list devices available` で確認する）
+
+- ピッカー E2E（`e2e/`）: 事前に Example をシミュレーター向けにビルドして install し、`cd e2e && npm install && E2E_IOS_DEVICE=<シミュレーターの名前か UDID> npm run test:e2e`。Feedpulse のサーバーには接続しない
 
 実機の App Attest は自動テストで確認できない（README の「既知の限界」）。
 
