@@ -112,7 +112,7 @@ struct FeedbackView: View {
 - `submit` は項目定義（`forms`）で検証してから送る。定義が手元に無ければ先に 1 回取得する。サーバーも同じ規則で再検証する（クライアント検証は UX のため）。
 - `context.auto` に OS（例 `iOS 17.2`）・ロケール・タイムゾーンを載せる（`sendsAutoContext: false` で無効化）。**該当箇所ピッカーの結果は `FeedpulseSubmission.target` に渡すと `context.auto.target` に載る**（上限に正規化される）。
 - `context.custom` は `custom:` で渡した値、`context.identity` は `identify` で渡したトークン。
-- 画像・ファイルの添付と Turnstile は扱わない（ネイティブ経路は Turnstile 不要）。`image` / `file` ブロックは UUID の配列の検証のみ。
+- 画像・ファイルの添付と Turnstile は扱わない（ネイティブ経路は Turnstile 不要）。`image` / `file` ブロックは、アップロード ID（小文字 UUID）の配列の形式・重複・個数（`maxFiles`）の検証のみ（ファイルの中身・サイズ・種別はサーバーが判定）。
 
 ### 再送と冪等キー
 
