@@ -116,12 +116,13 @@ final class TestClock: @unchecked Sendable {
     func advance(_ seconds: TimeInterval) { lock.lock(); _now = _now.addingTimeInterval(seconds); lock.unlock() }
     func recordSleep(_ s: TimeInterval) { lock.lock(); _sleeps.append(s); lock.unlock() }
 
-    func environment() -> FeedpulseEnvironment {
+    func environment(bundleVersion: (version: String?, build: String?) = (nil, nil)) -> FeedpulseEnvironment {
         FeedpulseEnvironment(
             now: { self.now },
             sleep: { self.recordSleep($0) },
             random: { 0 },
-            autoContext: { AutoContext(os: "iOS 17.2", locale: "ja-JP", timezone: "Asia/Tokyo") }
+            autoContext: { AutoContext(os: "iOS 17.2", locale: "ja-JP", timezone: "Asia/Tokyo") },
+            bundleVersion: { bundleVersion }
         )
     }
 }

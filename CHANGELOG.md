@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 投稿の `context.app` にアプリのバージョン（`CFBundleShortVersionString`）とビルド（`CFBundleVersion`）を載せる。`FeedpulseConfiguration` に任意の `appVersion` / `appBuild` / `environment` を追加（指定があれば自動取得より優先。`environment` は指定時のみ送る）。
 - `image` / `file` ブロックの検証で、項目定義に `maxFiles` が無いときは個数を制限しない（サーバーと同じ）。
 
 ## 0.2.0

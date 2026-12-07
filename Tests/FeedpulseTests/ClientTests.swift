@@ -280,6 +280,66 @@ final class ClientTests: XCTestCase {
         XCTAssertNil(contract.requests("/v1/submit")[0].json?["context"])
     }
 
+    private func submitContext(
+        bundle: (version: String?, build: String?) = (nil, nil),
+        appVersion: String? = nil, appBuild: String? = nil, environment: String? = nil
+    ) async throws -> [String: Any]? {
+        let config = FeedpulseConfiguration(
+            publicKey: "pk_example", baseURL: URL(string: "https://ingest.example.test")!, appId: "com.example.app",
+            attestation: AppAttestProvider(service: FakeAppAttest(), keyStore: InMemoryKeyStore()),
+            urlSession: makeMockSession(), sendsAutoContext: false,
+            appVersion: appVersion, appBuild: appBuild, environment: environment)
+        let env = TestClock().environment(bundleVersion: bundle)
+        let client = FeedpulseClient(engine: FeedpulseEngine(config: config, env: env, store: MemoryConfigStore()))
+        contract.serve()
+        try await client.submit(FeedpulseSubmission(formId: formId, values: ["title": "t", "severity": "low"]))
+        let req = contract.requests("/v1/submit")[0]
+        if let json = req.json, json["context"] != nil {
+            XCTAssertEqual(try Contract.violations(json, schema: "submit-request"), [])
+        }
+        return req.json?["context"] as? [String: Any]
+    }
+
+    func testAppContextUsesBundleVersion() async throws {
+        let ctx = try await submitContext(bundle: ("1.1.0", "45"))
+        let app = ctx?["app"] as? [String: Any]
+        XCTAssertEqual(app?["version"] as? String, "1.1.0")
+        XCTAssertEqual(app?["build"] as? String, "45")
+        XCTAssertNil(app?["environment"])
+        XCTAssertNil(app?["sdk"])
+    }
+
+    func testAppContextOverridesWin() async throws {
+        let ctx = try await submitContext(
+            bundle: ("1.1.0", "45"), appVersion: "2.0.0", appBuild: "99", environment: "staging")
+        let app = ctx?["app"] as? [String: Any]
+        XCTAssertEqual(app?["version"] as? String, "2.0.0")
+        XCTAssertEqual(app?["build"] as? String, "99")
+        XCTAssertEqual(app?["environment"] as? String, "staging")
+    }
+
+    func testAppContextOmittedWhenNothingKnown() async throws {
+        let ctx = try await submitContext(bundle: (nil, "  "), appVersion: "")
+        XCTAssertNil(ctx)
+    }
+
+    func testAppContextSendsOnlyPresentKeys() async throws {
+        let ctx = try await submitContext(bundle: ("1.1.0", nil))
+        let app = ctx?["app"] as? [String: Any]
+        XCTAssertEqual(app?["version"] as? String, "1.1.0")
+        XCTAssertNil(app?["build"])
+    }
+
+    func testAppContextBlankOverrideFallsBackToBundle() async throws {
+        let ctx = try await submitContext(bundle: ("1.1.0", nil), appVersion: "  ")
+        XCTAssertEqual((ctx?["app"] as? [String: Any])?["version"] as? String, "1.1.0")
+    }
+
+    func testAppContextTruncatesLongValues() async throws {
+        let ctx = try await submitContext(appVersion: String(repeating: "1", count: 100))
+        XCTAssertEqual(((ctx?["app"] as? [String: Any])?["version"] as? String)?.count, 64)
+    }
+
     func testDevInsecureProviderSendsDevPayload() async throws {
         let config = FeedpulseConfiguration(
             publicKey: "pk_example", baseURL: URL(string: "https://ingest.example.test")!, appId: "com.example.app",

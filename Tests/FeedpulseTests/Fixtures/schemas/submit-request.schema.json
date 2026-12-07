@@ -25,6 +25,17 @@
           },
           "additionalProperties": true
         },
+        "app": {
+          "type": "object",
+          "description": "送信元アプリのバージョン情報。すべて任意。SDK が自動で取得し、アプリが上書きできる。不正な項目はサーバーが捨てる（送信は失敗しない）。",
+          "properties": {
+            "version": { "type": "string", "description": "リリースバージョン（例: 1.1.0）。`1.2.3+45` の `+` 以降はビルド番号として扱う。" },
+            "build": { "type": ["string", "integer"], "description": "ビルド番号（iOS の CFBundleVersion、Android の versionCode など）。" },
+            "environment": { "type": "string", "description": "デプロイ環境（production、staging など）。" },
+            "sdk": { "type": "string", "description": "Flutter / React Native の SDK だけが `flutter` / `react-native` を送る。種別をこの値にする。" }
+          },
+          "additionalProperties": true
+        },
         "custom": { "type": "object", "additionalProperties": { "type": ["string", "number", "boolean"] } },
         "identity": { "type": "string", "description": "顧客バックエンドが sk_ で署名した JWT（HS256）。claims は identity-token.schema.json。" }
       },
