@@ -381,6 +381,12 @@ final class ValidatorTests: XCTestCase {
 final class ReviewFixTests: XCTestCase {
     let contract = ContractTests()
 
+    func harness(store: ConfigCacheStore? = nil, clock: TestClock = TestClock(), maxAttempts: Int = 3) -> ContractTests.Harness {
+        contract.makeHarness(maxAttempts: maxAttempts, store: store, clock: clock)
+    }
+
+    func count(_ path: String) -> Int { contract.requests(path).count }
+
     func testRetryAfterSupportsHttpDatesAndRejectsInvalidValues() {
         let bodies = [Data(), Data("{\"error\":\"rate_limited\"}".utf8)]
         for body in bodies {
@@ -452,7 +458,7 @@ final class ReviewFixTests: XCTestCase {
             var isSupported = true
             func generateKey() async throws -> String { "bmV3S2V5" }
             func attestKey(_ k: String, clientDataHash: Data) async throws -> Data { Data("a".utf8) }
-            func generateAssertion(_ k: String, clientDataHash: Data) async throws -> Data { throw NSError(domain: "DCErrorDomain", code: 3) }
+            func generateAssertion(_ k: String, clientDataHash: Data) async throws -> Data { throw NSError(domain: "com.apple.devicecheck.error", code: 3) }
         }
         let store = InMemoryKeyStore("b2xk")
         let p = AppAttestProvider(service: Failing(), keyStore: store)
@@ -465,5 +471,91 @@ final class ReviewFixTests: XCTestCase {
         let b = FeedpulseBlock(id: "b", type: .shortText, label: "", required: true)
         XCTAssertEqual(FormValidator.validate(blocks: [b], values: ["b": "\u{FEFF}"]).errors["b"], .required)
         XCTAssertEqual(FormValidator.validate(blocks: [b], values: ["b": "\u{FEFF}x\u{3000}"]).cleaned["b"], "x")
+    }
+
+    // MARK: レビュー指摘の回帰
+
+    func testSessionCacheSurvivesFastDeviceClock() async throws {
+        // 端末時計がサーバーより 1000 秒進んでいても、取得時点からの相対時間で判定する。
+        let h = harness(clock: TestClock(Date(timeIntervalSince1970: 1_700_001_000)))
+        contract.serve()
+        try await h.client.refresh(force: true)
+        try await h.client.refresh(force: true)
+        XCTAssertEqual(count("/v1/native/session"), 1)
+        h.clock.advance(880)
+        try await h.client.refresh(force: true)
+        XCTAssertEqual(count("/v1/native/session"), 2)
+    }
+
+    func testSessionLifetimeUsesServerDateHeader() async throws {
+        let h = harness()
+        // サーバー時刻（Date）は 1_700_000_600。expiresAt（1_700_000_900）まで残り 300 秒。
+        contract.serve(["/v1/native/session": { _ in
+            .json(200, ["session": "aaa.bbb.ccc", "expiresAt": 1_700_000_900], headers: ["date": "Tue, 14 Nov 2023 22:23:20 GMT"])
+        }])
+        try await h.client.refresh(force: true)
+        h.clock.advance(250)   // 残り 50 秒: まだ有効
+        try await h.client.refresh(force: true)
+        XCTAssertEqual(count("/v1/native/session"), 1)
+        h.clock.advance(30)    // 残り 20 秒（余裕 30 秒を切る）→ 取り直す
+        try await h.client.refresh(force: true)
+        XCTAssertEqual(count("/v1/native/session"), 2)
+    }
+
+    func testTransientAssertionFailureKeepsStoredKey() async throws {
+        final class Flaky: AppAttestServing, @unchecked Sendable {
+            var isSupported = true
+            func generateKey() async throws -> String { "bmV3S2V5" }
+            func attestKey(_ k: String, clientDataHash: Data) async throws -> Data { Data("a".utf8) }
+            func generateAssertion(_ k: String, clientDataHash: Data) async throws -> Data {
+                throw NSError(domain: "com.apple.devicecheck.error", code: 0)   // unknownSystemFailure
+            }
+        }
+        let store = InMemoryKeyStore("b2xk")
+        let p = AppAttestProvider(service: Flaky(), keyStore: store)
+        do {
+            _ = try await p.payload(forChallenge: String(repeating: "A", count: 48))
+            XCTFail("投げられるはず")
+        } catch FeedpulseError.attestationUnavailable {
+        }
+        XCTAssertEqual(store.load(), "b2xk")
+    }
+
+    func testUnknownFormAfterFailedRefetchReportsNetworkError() async throws {
+        let h = contract.makeHarness(maxAttempts: 1)
+        contract.serve()
+        try await h.client.refresh()
+        contract.serve(["/v1/config": { _ in .failure(.notConnectedToInternet) }])
+        do {
+            _ = try await h.engine.form(id: "11111111-2222-4333-8444-555555555555")
+            XCTFail("投げられるはず")
+        } catch FeedpulseError.unknownForm {
+            XCTFail("通信失敗を unknownForm にしてはいけない")
+        } catch {}
+    }
+
+    func testCorruptTTLCacheIsNotTreatedAsFresh() async throws {
+        let store = MemoryConfigStore()
+        let h0 = contract.makeHarness(store: store)
+        contract.serve()
+        try await h0.client.refresh()
+        var cached = store.load()!
+        for ttl in [-5, Double.nan] {
+            cached.ttl = ttl
+            let mem = MemoryConfigStore(); mem.save(cached)
+            let h = contract.makeHarness(store: mem)
+            _ = try await h.engine.loadConfig(force: false)   // trap しない
+        }
+    }
+
+    func testFileCacheDiscardsInvalidTTL() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = FileConfigCacheStore(directory: dir, baseURL: URL(string: "https://x.test")!, publicKey: "pk")
+        let config = try JSONDecoder().decode(FeedpulseConfig.self, from: JSONSerialization.data(withJSONObject: Contract.fixture("config-ok").responseBody))
+        store.save(CachedConfig(config: config, fetchedAt: Date(), ttl: 60))
+        XCTAssertNotNil(store.load())
+        store.save(CachedConfig(config: config, fetchedAt: Date(), ttl: -1))
+        XCTAssertNil(store.load())
     }
 }

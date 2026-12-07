@@ -21,7 +21,7 @@ PR 作成前に、次をローカルで実行する（CI では検証しない�
 - `xcodebuild build -scheme Feedpulse -destination 'generic/platform=iOS Simulator'`: ビルド
 - `xcodebuild test -scheme Feedpulse -destination 'platform=iOS Simulator,name=iPhone Air,OS=26.5'`: シミュレーターでの全テスト（機種名と OS は `xcrun simctl list devices available` で確認する）
 
-- ピッカー E2E（`e2e/`）: 事前に Example をシミュレーター向けにビルドして install し、`cd e2e && npm install && E2E_IOS_DEVICE=<シミュレーターの名前か UDID> npm run test:e2e`。Feedpulse のサーバーには接続しない
+- ピッカー E2E（`e2e/`）: Node.js `^22.22.3` または `>=24.8.0` が要る。事前に Example をシミュレーター向けにビルドして install し、`cd e2e && npm install && E2E_IOS_DEVICE=<シミュレーターの名前か UDID> npm run test:e2e`。Feedpulse のサーバーには接続しない
 
 実機の App Attest は自動テストで確認できない（README の「既知の限界」）。
 

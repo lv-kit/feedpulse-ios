@@ -51,7 +51,7 @@ enum APIErrorDecoder {
         var code: String?
     }
 
-    private static func httpDate(_ value: String) -> Date? {
+    static func httpDate(_ value: String) -> Date? {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(secondsFromGMT: 0)

@@ -131,10 +131,23 @@ enum TargetSanitizer {
         return .init(x: r.x.rounded(), y: r.y.rounded(), w: r.w.rounded(), h: r.h.rounded())
     }
 
+    /// 画面名。ingest の `sanitizeTargetScreen` と同じく、`/` 始まりと http(s) 以外のスキーム形（`Checkout:Step2` など）は
+    /// target ごと捨てられるので nil にする（呼び出し側は別の画面名へフォールバックする）。
+    static func screen(_ raw: String?) -> String? {
+        guard let cleaned = text(raw, limit: FeedpulseTargetLimits.screen) else { return nil }
+        if cleaned.hasPrefix("/") { return cleaned }
+        guard let colon = cleaned.firstIndex(of: ":") else { return cleaned }
+        let scheme = cleaned[..<colon]
+        let isSchemeShaped = scheme.first.map { $0.isASCII && $0.isLetter } == true
+            && scheme.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "+.-".contains($0)) }
+        if isSchemeShaped, !["http", "https"].contains(scheme.lowercased()) { return nil }
+        return cleaned
+    }
+
     /// 全フィールドを上限内に正規化する。
     static func sanitize(_ t: FeedpulseTarget, labelLimit: Int = FeedpulseTargetLimits.defaultLabel) -> FeedpulseTarget {
         var out = t
-        out.screen = text(t.screen, limit: FeedpulseTargetLimits.screen)
+        out.screen = screen(t.screen)
         out.id = text(t.id, limit: FeedpulseTargetLimits.id)
         out.path = t.path.flatMap { raw in
             let cleaned = text(raw, limit: .max)

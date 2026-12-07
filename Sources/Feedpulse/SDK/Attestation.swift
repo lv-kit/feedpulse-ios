@@ -98,6 +98,8 @@ public final class AppAttestProvider: FeedpulseAttestationProvider, @unchecked S
                 } catch is CancellationError {
                     throw FeedpulseError.cancelled
                 } catch {
+                    // 一時的な失敗（unknownSystemFailure・serverUnavailable など）で有効な鍵を捨てない。
+                    guard Self.isInvalidKey(error) else { throw error }
                     // 保存済みの鍵が端末側で無効（再インストール・OS 復元など）。捨てて、この呼び出しの中で作り直す。
                     // 待っている間に別の処理が新しい鍵を保存していたら、それは消さない。
                     forgetKey(ifCurrent: keyId)
@@ -113,6 +115,12 @@ public final class AppAttestProvider: FeedpulseAttestationProvider, @unchecked S
         } catch {
             throw FeedpulseError.attestationUnavailable(String(describing: error))
         }
+    }
+
+    /// `DCError.invalidKey`（この端末に無い・無効な鍵）だけが、鍵を捨てて作り直す対象。
+    private static func isInvalidKey(_ error: Error) -> Bool {
+        let e = error as NSError
+        return e.domain == "com.apple.devicecheck.error" && e.code == 3
     }
 
     // Keychain に書けなかったときのためにメモリにも持つ（毎回新しい鍵を作り続けないように）。

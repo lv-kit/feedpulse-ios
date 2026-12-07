@@ -6,10 +6,6 @@ license: Complete terms in LICENSE.txt
 
 # Frontend Design
 
-> Modification notice: This file has been modified to require the frontend implementation checklist during UI implementation.
-
-When the task includes frontend implementation, apply the `frontend-implementation-checklist` skill before coding and verify its relevant items against the finished UI. This checklist also applies when the task uses an existing design system or focuses on a small component change.
-
 Approach this as the design lead at a design studio known for giving every client a distinct visual identity that is not mistaken for anyone else's. This client has already rejected proposals that felt cliché or templated, and is paying for a distinctive point of view: make deliberate, opinionated choices about palette, typography, and layout that are specific to this brief, and take aesthetic risk if justified.
 
 ## Ground your designs in the subject matter

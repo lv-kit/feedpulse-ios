@@ -25,14 +25,14 @@ This outputs mode/ref metadata and the reviewable file list.
 Pass all reviewable file paths to get their review checklists:
 
 ```bash
-ocr delegate rule [same range or commit args as preview] <path1> <path2> ...
+ocr delegate rule [same range or commit arguments as preview] <path1> <path2> ...
 ```
 
-Use the same `--from` / `--to` or `--commit` / `-c` arguments as Step 1. In workspace mode, omit the range and commit arguments.
+Pass the same `--from` / `--to` or `--commit` arguments used for preview. Omit them only for workspace mode.
 
 ### Step 3: Get Diffs and Review
 
-Delegate the diff reading and the review in Step 3 and later to the `ocr-delegate-reviewer` subagent, which pins the model (Claude Code: Opus 5.5 / medium; Codex: GPT-6.1 Terra / medium; Gemini CLI / Antigravity: Gemini 3.8 Flash / medium). If the subagent is unavailable in the current environment, run the steps with the running model and state the model used in the report.
+Delegate the diff reading and the review in Step 3 and later, including the direct review of Excluded files described in Step 4, to the `ocr-delegate-reviewer` subagent, which pins the model (Claude Code: Opus 5.5 / medium; Codex: GPT-6.1 Terra / medium; Gemini CLI / Antigravity: Gemini 3.8 Flash / medium). If the subagent is unavailable in the current environment, run the steps with the running model and state the model used in the report.
 
 Choose the diff command using the mode and refs from Step 1. Use `git --no-pager` for every Git call during the review.
 
@@ -58,9 +58,11 @@ git --no-pager diff --no-ext-diff --no-textconv --no-color --output="<absolute-d
 
 After Git exits with code 0, read and review the entire file in chunks, then remove it. If Git fails or times out, retry or record `skipped` with the error. Check unexpectedly empty output against a fresh preview.
 
-Then review focusing on correctness, security, performance, error handling, concurrency, maintainability, and regressions. Review both added and removed code and affected callers; deleted interfaces and behavior changes can cause regressions even when no added line shows the issue.
+Then review focusing on: correctness, security, performance, error handling, concurrency, maintainability. Review additions, modifications, and deletions in the selected diff, including removed APIs and their existing callers for regressions. Attach findings to the relevant changed location.
 
 ### Step 4: Report and Fix
+
+Files that preview lists as Excluded (documents such as Markdown, unsupported extensions) are outside OCR. Read the diff of every excluded file (except entries excluded solely as `deleted`) and review it directly with the reviewing model: code for correctness; documents for factual errors, contradictions with existing specs, code, or other documents, stale text, broken links, and reproducibility of procedures. Report "files reviewed by OCR" and "excluded files reviewed directly by the model" separately, and include the latter in the coverage status.
 
 Record each previewed `(path, status)` as `reviewed` or `skipped`. Give a reason for every skipped entry, and report `total_files`, `reviewed_files`, `skipped_files`, and `coverage_rate`.
 

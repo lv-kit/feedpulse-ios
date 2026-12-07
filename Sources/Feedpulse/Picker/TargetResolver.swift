@@ -28,9 +28,9 @@ enum TargetResolver {
         target.path = path(of: subject, in: window)
         target.rect = rect(of: subject, in: window)
         target.label = explicit?.label ?? safeLabel(of: subject)
-        target.screen = webView.flatMap { webScreen($0.url) }
-            ?? screenName
-            ?? topViewControllerName(of: window)
+        // ingest が受け付けない画面名（`Checkout:Step2` など）は飛ばして、次の候補にフォールバックする。
+        let screens = [webView.flatMap { webScreen($0.url) }, screenName, topViewControllerName(of: window)]
+        target.screen = screens.lazy.compactMap { TargetSanitizer.screen($0) }.first
         return TargetSanitizer.sanitize(target, labelLimit: labelLimit)
     }
 
