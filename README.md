@@ -117,7 +117,7 @@ struct FeedbackView: View {
 ### 再送と冪等キー
 
 - 冪等キー（`^[A-Za-z0-9_-]{16,64}$`）は `FeedpulseSubmission` の生成時に SDK が作る（乱数 16 バイトの base64url）。自動再送でも、**失敗後にアプリが同じ値を渡し直す場合も**同じキーで送るので、サーバーは二重に保存しない。
-- ネットワークエラー・HTTP 429・5xx を最大 3 回（`maxAttempts`）まで自動再送する。待ち時間は 0.5 秒から倍々（上限 8 秒、揺らぎ付き）。429 は `Retry-After` の秒数だけ待つ。`Retry-After` が `maxRetryAfterWait`（既定 30 秒）を超えるときは待たずに `rateLimited`（`retryAfter` 付き）を投げる。
+- ネットワークエラー・HTTP 429・5xx を、最初の送信を含めて最大 3 回（`maxAttempts`。再送は最大 2 回）まで試行する。待ち時間は 0.5 秒から倍々（上限 8 秒、揺らぎ付き）。429 は `Retry-After` の秒数だけ待つ。`Retry-After` が `maxRetryAfterWait`（既定 30 秒）を超えるときは待たずに `rateLimited`（`retryAfter` 付き）を投げる。
 - 4xx（`invalid_fields`・`identity_invalid`・`app_not_registered` など）は再送しない。`invalid_session` だけはセッションを取り直して 1 回だけ同じ内容を送り直す。
 
 ### エラー
@@ -224,7 +224,7 @@ let target = try await Feedpulse.pickTarget()   // async 版。Task キャンセ
 
 上限（UTF-16）: id 128 / screen 512 / path 512（超過時は末尾を残し `…>` 前置）/ label 100〜200。制御文字は除去。
 `rect` は window 座標の pt（整数丸め）。`platform` は既定 `ios`、RN ブリッジは `.reactNative`（`"react-native"`）に差し替える。
-id / screen / path の上限は ingest の `MAX_TARGET_*` と同じ。超過した id・path・画面名があると ingest は target ごと捨てるため SDK 側で切る。`screen` が http / https 以外の scheme を持つ URL の場合も ingest は target ごと捨てる。`rect` は SDK が各値の絶対値 1,000,000 以下・w/h 非負に限り、範囲外は rect を省く（ingest は各値が有限の数値かだけを検査する）。
+id / screen / path の上限は ingest の `MAX_TARGET_*` と同じ。超過した id・path・画面名があると ingest は target ごと捨てるため SDK 側で切る。`screen` が http / https 以外の scheme で始まる文字列（`Checkout:Step2` のような画面名を含む）の場合も ingest は target ごと捨てるため、SDK はその画面名を使わず次の候補（`screenName` → 最前面の `UIViewController` 名）にフォールバックする。`rect` は SDK が各値の絶対値 1,000,000 以下・w/h 非負に限り、範囲外は rect を省く（ingest は各値が有限の数値かだけを検査する）。
 
 ## テスト
 
@@ -233,10 +233,12 @@ id / screen / path の上限は ingest の `MAX_TARGET_*` と同じ。超過し�
 ```sh
 swift test   # macOS: 契約テスト・再送・キャッシュ・検証・target 型（UIKit 依存のピッカーを除く）
 # 機種名と OS は `xcrun simctl list devices available` で確認する
-xcodebuild test -scheme Feedpulse -destination 'platform=iOS Simulator,name=iPhone 16e,OS=26.1'
+xcodebuild test -scheme Feedpulse -destination 'platform=iOS Simulator,name=iPhone Air,OS=26.5'
 ```
 
 ### ピッカーの E2E
+
+Node.js は `^22.22.3` または `>=24.8.0` が必要（`@e2e-dev/mobile` の要件）。
 
 `Example/`（最小の iOS アプリ）を起動して、ピッカーの起動・要素の選択・中止を `@e2e-dev/mobile` で検証する。Feedpulse のサーバーには接続しない。
 

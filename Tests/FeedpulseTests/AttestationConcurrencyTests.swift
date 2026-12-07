@@ -19,7 +19,7 @@ final class AttestationConcurrencyTests: XCTestCase {
                 lock.lock(); resume = c; let e = entered; entered = nil; lock.unlock()
                 e?.resume()
             }
-            throw NSError(domain: "DCErrorDomain", code: 3)
+            throw NSError(domain: "com.apple.devicecheck.error", code: 3)
         }
         func waitUntilSuspended() async {
             await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in

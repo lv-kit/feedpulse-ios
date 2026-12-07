@@ -31,6 +31,13 @@ final class TargetTests: XCTestCase {
         XCTAssertEqual(s.label?.count, 30)
     }
 
+    func testLabelLimitIsUTF16Units() {
+        // サロゲートペアの絵文字は 2 単位。100 単位なら 50 文字で切れ、文字の途中では切らない。
+        let s = TargetSanitizer.sanitize(FeedpulseTarget(label: String(repeating: "😀", count: 200)))
+        XCTAssertEqual(s.label?.utf16.count, 100)
+        XCTAssertEqual(s.label?.count, 50)
+    }
+
     func testLongIdIsTruncatedToIngestLimit() {
         let s = TargetSanitizer.sanitize(FeedpulseTarget(id: String(repeating: "i", count: 200)))
         XCTAssertEqual(s.id?.utf16.count, 128)
@@ -75,5 +82,15 @@ final class TargetTests: XCTestCase {
         let s = TargetSanitizer.sanitize(FeedpulseTarget(path: long))
         XCTAssertTrue(s.path!.hasPrefix("…>"))
         XCTAssertTrue(s.path!.hasSuffix("UIView[199]"))
+    }
+
+    func testScreenWithForeignSchemeIsDropped() {
+        for raw in ["Checkout:Step2", "myapp://open", "file:///a", "about:blank", "a+b.c-d:x"] {
+            XCTAssertNil(TargetSanitizer.screen(raw), raw)
+        }
+        for raw in ["Checkout Step2", "https://example.com/a", "http:foo", "HTTPS://example.com", "/settings", "1abc:x", "Home"] {
+            XCTAssertEqual(TargetSanitizer.screen(raw), raw, raw)
+        }
+        XCTAssertNil(TargetSanitizer.sanitize(FeedpulseTarget(screen: "Checkout:Step2")).screen)
     }
 }

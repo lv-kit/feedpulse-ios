@@ -45,7 +45,7 @@ actor FeedpulseEngine {
     /// 項目定義を返す。鮮度内のキャッシュがあれば通信しない（`force` なら必ず通信する）。
     /// 通信に失敗したら前回値を返し、前回値も無いときだけ投げる。
     func loadConfig(force: Bool) async throws -> ConfigResult {
-        if !force, let cache, (0..<cache.ttl).contains(env.now().timeIntervalSince(cache.fetchedAt)) {
+        if !force, let cache, Self.isFresh(cache, now: env.now()) {
             return .init(config: cache.config, isStale: false, error: nil)
         }
         do {
@@ -64,6 +64,12 @@ actor FeedpulseEngine {
         }
     }
 
+    /// ttl が負・NaN のキャッシュ（壊れたファイル）は鮮度内として扱わない。
+    private static func isFresh(_ cache: CachedConfig, now: Date) -> Bool {
+        let elapsed = now.timeIntervalSince(cache.fetchedAt)
+        return elapsed >= 0 && elapsed < cache.ttl
+    }
+
     private var configPath: String {
         var c = URLComponents()
         c.path = "/v1/config"
@@ -76,7 +82,11 @@ actor FeedpulseEngine {
         if let f = cache?.config.forms.first(where: { $0.id == id }) { return f }
         // キャッシュが鮮度内でも、無いフォームは公開されたばかりかもしれないので 1 回だけ取り直す。
         let result = try await loadConfig(force: true)
-        guard let f = result.config.forms.first(where: { $0.id == id }) else { throw FeedpulseError.unknownForm(id) }
+        guard let f = result.config.forms.first(where: { $0.id == id }) else {
+            // 通信に失敗して前回値に戻っただけなら、フォームが無いとは言えない。通信エラーを返して再試行できるようにする。
+            if result.isStale, let error = result.error { throw error }
+            throw FeedpulseError.unknownForm(id)
+        }
         return f
     }
 

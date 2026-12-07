@@ -29,7 +29,9 @@ struct FileConfigCacheStore: ConfigCacheStore {
 
     func load() -> CachedConfig? {
         guard let data = try? Data(contentsOf: fileURL) else { return nil }
-        return try? JSONDecoder().decode(CachedConfig.self, from: data)
+        guard let cached = try? JSONDecoder().decode(CachedConfig.self, from: data),
+              cached.ttl.isFinite, cached.ttl >= 0 else { return nil }
+        return cached
     }
 
     func save(_ cached: CachedConfig) {

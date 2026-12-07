@@ -6,7 +6,7 @@
   - App Attest（`DCAppAttestService`）によるアプリ証明と、`POST /v1/native/challenge` → `/v1/native/session` のセッション取得（900 秒キャッシュ、期限前に更新）。`keyId` は Keychain に保存。
   - `GET /v1/config` の取得とローカルキャッシュ（`max-age` の間は通信しない、失敗時は前回値）。
   - 項目定義に基づくクライアント側入力検証（`FeedpulseForm.validate`）。
-  - `POST /v1/submit`: 冪等キーの自動生成、ネットワークエラー・429・5xx の再送（`Retry-After` を尊重）、`context.auto`（OS・ロケール・タイムゾーン・`target`）と `context.custom`。
+  - `POST /v1/submit`: 冪等キーの自動生成、ネットワークエラー・429・5xx の再送（最初の送信を含め最大 3 回。`Retry-After` を尊重）、`context.auto`（OS・ロケール・タイムゾーン・`target`）と `context.custom`。
   - `identify(token)` による身元確認トークンの受け渡し（`context.identity`）。
   - 契約のエラーコードに対応する `FeedpulseError` / `FeedpulseErrorCode`。
   - アプリ証明の差し替え口（`FeedpulseAttestationProvider`、ローカル開発用の `DevInsecureAttestationProvider`）。

@@ -4,10 +4,13 @@ import Foundation
 actor SessionManager {
     /// 期限のこの秒数前になったら取り直す。
     static let refreshMargin: TimeInterval = 30
+    /// セッションの有効期間。サーバー時刻を確認できないときの上限として使う。
+    static let nominalLifetime: TimeInterval = 900
 
     private let transport: Transport
     private let config: FeedpulseConfiguration
     private let env: FeedpulseEnvironment
+    /// `expiresAt` は端末時計での失効時刻（取得時点からの残り時間で決める）。
     private var cached: (token: String, expiresAt: Date)?
     private var inFlight: Task<String, Error>?
 
@@ -33,8 +36,15 @@ actor SessionManager {
 
     private func acquire() async throws -> String {
         let retrier = Retrier(maxAttempts: config.maxAttempts, maxRetryAfterWait: config.maxRetryAfterWait, env: env)
-        let session = try await retrier.run { try await self.acquireOnce() }
-        cached = (session.session, Date(timeIntervalSince1970: TimeInterval(session.expiresAt)))
+        let (session, serverDate) = try await retrier.run { try await self.acquireOnce() }
+        // 端末時計はずれうるので、サーバーの絶対時刻 `expiresAt` を端末時計と直接比べない。
+        // サーバー時刻（Date ヘッダー）が分かれば残り時間を求め、無ければ有効期間（900 秒）を使う。端末時計での取得時刻を起点にする。
+        var lifetime = Self.nominalLifetime
+        if let serverDate {
+            let remaining = Date(timeIntervalSince1970: TimeInterval(session.expiresAt)).timeIntervalSince(serverDate)
+            lifetime = min(max(remaining, 0), Self.nominalLifetime)
+        }
+        cached = (session.session, env.now().addingTimeInterval(lifetime))
         return session.session
     }
 
@@ -42,7 +52,7 @@ actor SessionManager {
     private struct ChallengeResponse: Decodable { var challenge: String; var expiresAt: Int }
 
     /// challenge → 証明 → session を 1 周する。challenge の期限切れと iOS の鍵の作り直しはここで吸収する。
-    private func acquireOnce() async throws -> SessionResponse {
+    private func acquireOnce() async throws -> (SessionResponse, Date?) {
         var challengeRetries = 0
         var keyResetUsed = false
         while true {
@@ -53,9 +63,9 @@ actor SessionManager {
                 "challenge": challenge.challenge, "attestation": payload.json,
             ]
             do {
-                let response: SessionResponse = try await post("/v1/native/session", body)
+                let (response, headers): (SessionResponse, [String: String]) = try await postWithHeaders("/v1/native/session", body)
                 await config.attestation.accepted(payload)
-                return response
+                return (response, headers["date"].flatMap(APIErrorDecoder.httpDate))
             } catch FeedpulseError.api(let e) {
                 switch e.code {
                 case .attestationFailed:
@@ -90,12 +100,16 @@ actor SessionManager {
     }
 
     private func post<T: Decodable>(_ path: String, _ json: [String: Any]) async throws -> T {
+        try await postWithHeaders(path, json).0
+    }
+
+    private func postWithHeaders<T: Decodable>(_ path: String, _ json: [String: Any]) async throws -> (T, [String: String]) {
         let body = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
         let response = try await transport.send(method: "POST", path: path, body: body)
         guard response.isSuccess else { throw APIErrorDecoder.decode(response) }
         guard let value = try? JSONDecoder().decode(T.self, from: response.body) else {
             throw FeedpulseError.invalidResponse(status: response.status)
         }
-        return value
+        return (value, response.headers)
     }
 }

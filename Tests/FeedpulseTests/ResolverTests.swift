@@ -199,8 +199,13 @@ final class ResolverTests: XCTestCase {
     func testWebViewWithNonHTTPURLFallsBackToScreenName() {
         let web = WKWebView(frame: CGRect(x: 0, y: 100, width: 390, height: 500))
         root.view.addSubview(web)
+        let loaded = expectation(description: "didFinish")
+        let delegate = NavigationFinishDelegate { loaded.fulfill() }
+        web.navigationDelegate = delegate
         web.load(URLRequest(url: URL(string: "about:blank")!))
+        wait(for: [loaded], timeout: 10)
         XCTAssertEqual(web.url?.scheme, "about")
+        XCTAssertNil(TargetResolver.webScreen(web.url))
         XCTAssertEqual(resolve(100, 200, screen: "Help").screen, "Help")
         XCTAssertEqual(resolve(100, 200).screen, "UIViewController")
     }
@@ -217,11 +222,25 @@ final class ResolverTests: XCTestCase {
         let exp = expectation(description: "completion")
         Feedpulse.pickTarget(scene: nil) { result in
             // ホスト無しのテストでは前面シーンが無い。シーンがあるなら起動し、cancel で .cancelled。
-            if case .failure(let e) = result { XCTAssertTrue(e == .noActiveScene || e == .cancelled) }
+            switch result {
+            case .failure(let e): XCTAssertTrue(e == .noActiveScene || e == .cancelled)
+            case .success: XCTFail("シーンが無いのに target が選ばれた")
+            }
             exp.fulfill()
         }
         Feedpulse.cancelPicker()
         wait(for: [exp], timeout: 2)
+    }
+
+    func testSchemeShapedScreenNameFallsBackToNextCandidate() {
+        XCTAssertEqual(resolve(5, 5, screen: "Checkout:Step2").screen, "UIViewController")
+        XCTAssertEqual(resolve(5, 5, screen: "Checkout Step2").screen, "Checkout Step2")
+    }
+
+    private final class NavigationFinishDelegate: NSObject, WKNavigationDelegate {
+        let onFinish: () -> Void
+        init(_ onFinish: @escaping () -> Void) { self.onFinish = onFinish }
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { onFinish() }
     }
 
     private func findMarker(in view: UIView) -> FeedpulseIdMarkerView? {

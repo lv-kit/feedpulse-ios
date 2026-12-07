@@ -228,7 +228,8 @@ enum MiniSchema {
         case "boolean": return (v as? NSNumber).map { CFGetTypeID($0) == CFBooleanGetTypeID() } ?? false
         case "integer": return (v as? NSNumber).map { CFGetTypeID($0) != CFBooleanGetTypeID() && $0.doubleValue == $0.doubleValue.rounded() } ?? false
         case "number": return (v as? NSNumber).map { CFGetTypeID($0) != CFBooleanGetTypeID() } ?? false
-        default: return true
+        case "null": return v is NSNull
+        default: return false   // 未知の型は一致させない（検証器が対応していない型を黙って通さない）
         }
     }
 
