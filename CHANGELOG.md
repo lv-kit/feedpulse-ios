@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `image` / `file` ブロックの検証で、項目定義に `maxFiles` が無いときは個数を制限しない（サーバーと同じ）。
+
 ## 0.2.0
 
 - SDK 本体を追加。`Feedpulse.configure(publicKey:)` で初期化し、`FeedpulseClient`（`ObservableObject`）から使う。

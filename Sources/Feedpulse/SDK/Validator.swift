@@ -109,7 +109,8 @@ enum FormValidator {
         case .image, .file:
             guard case .list(let l) = raw else { return .failure(.type) }
             if l.contains(where: { !isUUID($0) }) || Set(l).count != l.count { return .failure(.invalidUpload) }
-            return l.count > (block.maxFiles ?? 0) ? .failure(.tooManyFiles) : .success(raw)
+            if let maxFiles = block.maxFiles, l.count > maxFiles { return .failure(.tooManyFiles) }
+            return .success(raw)
         case .unknown:
             // 将来のブロック種別。SDK では判定できないのでサーバーに任せる。
             return .success(raw)

@@ -367,6 +367,7 @@ final class ValidatorTests: XCTestCase {
         XCTAssertEqual(run(block(.image, maxFiles: 1), .list([u1, u2])).errors["b"], .tooManyFiles)
         XCTAssertEqual(run(block(.file, maxFiles: 2), .list(["nope"])).errors["b"], .invalidUpload)
         XCTAssertEqual(run(block(.file, maxFiles: 2), .list([u1, u1])).errors["b"], .invalidUpload)
+        XCTAssertTrue(run(block(.file), .list([u1, u2])).isValid)   // maxFiles 未指定は個数を制限しない
     }
 
     func testMultipleErrorsAndOmittedUnknownKeys() {
