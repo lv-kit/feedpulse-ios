@@ -248,6 +248,62 @@
       "response": { "status": 202, "body": { "id": "0b9f1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d" }, "schema": "submit-response" }
     },
     {
+      "name": "submit-ok-app-info",
+      "kind": "success",
+      "description": "アプリのバージョン情報つきの送信の受理。version は小文字・先頭の v なしに正規化して保存し、sdk が flutter / react-native なら種別をその値にする。",
+      "request": {
+        "method": "POST",
+        "path": "/v1/submit",
+        "headers": {
+          "x-feedpulse-platform": "android",
+          "authorization": "Bearer {{session}}",
+          "content-type": "application/json"
+        },
+        "body": {
+          "formId": "{{formId}}",
+          "fields": { "title": "アプリが起動しない", "severity": "high" },
+          "context": {
+            "auto": { "os": "Android 15" },
+            "app": { "version": "1.1.0", "build": "45", "environment": "production", "sdk": "flutter" }
+          }
+        },
+        "schema": "submit-request"
+      },
+      "response": {
+        "status": 202,
+        "body": { "id": "0b9f1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d" },
+        "schema": "submit-response"
+      }
+    },
+    {
+      "name": "submit-app-info-invalid-ignored",
+      "kind": "success",
+      "description": "context.app の値が不正でも送信は受理する（不正な項目は保存せず、バージョンは不明として扱う）。",
+      "request": {
+        "method": "POST",
+        "path": "/v1/submit",
+        "headers": {
+          "x-feedpulse-platform": "android",
+          "authorization": "Bearer {{session}}",
+          "content-type": "application/json"
+        },
+        "body": {
+          "formId": "{{formId}}",
+          "fields": { "title": "画面が真っ白になる", "severity": "high" },
+          "context": {
+            "auto": { "os": "Android 15" },
+            "app": { "version": "not a version@x", "build": "-1", "environment": "a/b", "sdk": "ios" }
+          }
+        },
+        "schema": "submit-request"
+      },
+      "response": {
+        "status": 202,
+        "body": { "id": "0b9f1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d" },
+        "schema": "submit-response"
+      }
+    },
+    {
       "name": "submit-ok-with-identity",
       "kind": "success",
       "description": "身元確認トークン付きの送信。トークンは顧客バックエンドが発行し、SDK の identify(token) で受け取った値をそのまま context.identity に載せる。",

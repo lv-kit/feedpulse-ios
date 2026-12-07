@@ -95,6 +95,7 @@ actor FeedpulseEngine {
     private struct SubmitBody: Encodable {
         struct Context: Encodable {
             var auto: Auto?
+            var app: AppContext?
             var custom: [String: FeedpulseCustomValue]?
             var identity: String?
         }
@@ -121,12 +122,14 @@ actor FeedpulseEngine {
         }
         auto.target = submission.target.map { TargetSanitizer.sanitize($0) }
         let hasAuto = auto.os != nil || auto.target != nil
+        let app = AppContext.resolve(config: config, bundle: env.bundleVersion())
         let context = SubmitBody.Context(
             auto: hasAuto ? auto : nil,
+            app: app.isEmpty ? nil : app,
             custom: submission.custom.isEmpty ? nil : submission.custom,
             identity: identity
         )
-        let hasContext = context.auto != nil || context.custom != nil || context.identity != nil
+        let hasContext = context.auto != nil || context.app != nil || context.custom != nil || context.identity != nil
         let body = try JSONEncoder().encode(SubmitBody(
             formId: submission.formId, idempotencyKey: submission.idempotencyKey,
             fields: fields, context: hasContext ? context : nil

@@ -22,6 +22,12 @@ public struct FeedpulseConfiguration: Sendable {
     public var sendsAutoContext: Bool
     /// 項目定義のキャッシュを置くディレクトリ。省略時は Caches。`nil` 以外でも書き込めなければキャッシュ無しで動く。
     public var cacheDirectory: URL?
+    /// `context.app.version` を上書きする。省略時は `CFBundleShortVersionString`。
+    public var appVersion: String?
+    /// `context.app.build` を上書きする。省略時は `CFBundleVersion`。
+    public var appBuild: String?
+    /// `context.app.environment`（`production`、`staging` など）。自動検出はせず、指定したときだけ送る。
+    public var environment: String?
 
     public init(
         publicKey: String,
@@ -33,7 +39,10 @@ public struct FeedpulseConfiguration: Sendable {
         requestTimeout: TimeInterval = 15,
         maxRetryAfterWait: TimeInterval = 30,
         sendsAutoContext: Bool = true,
-        cacheDirectory: URL? = nil
+        cacheDirectory: URL? = nil,
+        appVersion: String? = nil,
+        appBuild: String? = nil,
+        environment: String? = nil
     ) {
         let resolvedAppId = appId ?? Bundle.main.bundleIdentifier ?? ""
         self.publicKey = publicKey
@@ -46,6 +55,9 @@ public struct FeedpulseConfiguration: Sendable {
         self.maxRetryAfterWait = maxRetryAfterWait
         self.sendsAutoContext = sendsAutoContext
         self.cacheDirectory = cacheDirectory
+        self.appVersion = appVersion
+        self.appBuild = appBuild
+        self.environment = environment
     }
 }
 
@@ -58,6 +70,36 @@ struct FeedpulseEnvironment: @unchecked Sendable {
     /// 0..<1。再送の揺らぎ（jitter）に使う。
     var random: () -> Double = { Double.random(in: 0..<1) }
     var autoContext: () -> AutoContext = { AutoContext.current() }
+    /// アプリのバイナリ版（`CFBundleShortVersionString` / `CFBundleVersion`）。
+    var bundleVersion: () -> (version: String?, build: String?) = {
+        let info = Bundle.main.infoDictionary
+        return (info?["CFBundleShortVersionString"] as? String, info?["CFBundleVersion"] as? String)
+    }
+}
+
+/// `context.app`。空の項目は送らない。
+struct AppContext: Encodable, Equatable {
+    static let maxLength = 64
+
+    var version: String?
+    var build: String?
+    var environment: String?
+
+    var isEmpty: Bool { version == nil && build == nil && environment == nil }
+
+    /// 設定の値を自動取得の値より優先して組み立てる。空白だけ・空の値は無いものとして扱う。
+    static func resolve(config: FeedpulseConfiguration, bundle: (version: String?, build: String?)) -> AppContext {
+        AppContext(
+            version: normalized(config.appVersion) ?? normalized(bundle.version),
+            build: normalized(config.appBuild) ?? normalized(bundle.build),
+            environment: normalized(config.environment)
+        )
+    }
+
+    private static func normalized(_ raw: String?) -> String? {
+        guard let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
+        return String(trimmed.prefix(maxLength))
+    }
 }
 
 struct AutoContext: Encodable, Equatable {
