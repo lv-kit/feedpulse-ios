@@ -330,6 +330,11 @@ final class ClientTests: XCTestCase {
         XCTAssertNil(app?["build"])
     }
 
+    func testAppContextBlankOverrideFallsBackToBundle() async throws {
+        let ctx = try await submitContext(bundle: ("1.1.0", nil), appVersion: "  ")
+        XCTAssertEqual((ctx?["app"] as? [String: Any])?["version"] as? String, "1.1.0")
+    }
+
     func testAppContextTruncatesLongValues() async throws {
         let ctx = try await submitContext(appVersion: String(repeating: "1", count: 100))
         XCTAssertEqual(((ctx?["app"] as? [String: Any])?["version"] as? String)?.count, 64)
