@@ -1,9 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - 投稿の `context.app` にアプリのバージョン（`CFBundleShortVersionString`）とビルド（`CFBundleVersion`）を載せる。`FeedpulseConfiguration` に任意の `appVersion` / `appBuild` / `environment` を追加（指定があれば自動取得より優先。`environment` は指定時のみ送る）。
 - `image` / `file` ブロックの検証で、項目定義に `maxFiles` が無いときは個数を制限しない（サーバーと同じ）。
+- 429 応答の再試行と待機時間を修正（HTTP 日付形式の `Retry-After` にも対応）。
+- セッションの期限を、取得した時点からの相対時間で判定する（応答の `Date` ヘッダーで補正）。
+- 保存した App Attest の鍵を破棄する条件を絞り、古い鍵の拒否や一時的な失敗で新しい鍵を消さないように修正。
+- 独自のアテステーション provider が投げたエラーを `FeedpulseError` に包む。
+- `form(id:)` の再取得が通信に失敗したときは、未知のフォームではなく通信エラーを返す。
+- 該当箇所ピッカー: 非表示・クリップ・遮蔽された SwiftUI の marker の ID を返さない。`target.id` の上限を 128 にする。http / https 以外の URL や scheme 形式の画面名を `screen` に使わない。
 
 ## 0.2.0
 
