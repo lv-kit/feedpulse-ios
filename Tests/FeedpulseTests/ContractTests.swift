@@ -2,7 +2,7 @@ import XCTest
 import CryptoKit
 @testable import Feedpulse
 
-/// `contract.json`（lv-kit/feedpulse-web `packages/shared/src/native/fixtures`）を読み、HTTP を差し替えて SDK を通す。
+/// `contract.json`（stargazy-xyz/feedpulse-web `packages/shared/src/native/fixtures`）を読み、HTTP を差し替えて SDK を通す。
 @MainActor
 final class ContractTests: XCTestCase {
     let challenge = String(repeating: "A", count: 48)

@@ -19,13 +19,13 @@ Feedpulse iOS SDK（SwiftPM / CocoaPods）。ヘッドレスで UI は同梱し�
 
 ### Swift Package Manager
 
-Xcode: **File > Add Package Dependencies…** に `https://github.com/lv-kit/feedpulse-ios.git` を入力し、バージョンルールを「Up to Next Major」で `0.3.0` にして、ターゲットに `Feedpulse` を追加する。
+Xcode: **File > Add Package Dependencies…** に `https://github.com/stargazy-xyz/feedpulse-ios.git` を入力し、バージョンルールを「Up to Next Major」で `0.3.0` にして、ターゲットに `Feedpulse` を追加する。
 
 `Package.swift` の場合:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/lv-kit/feedpulse-ios.git", from: "0.3.0"),
+    .package(url: "https://github.com/stargazy-xyz/feedpulse-ios.git", from: "0.3.0"),
 ],
 targets: [
     .target(name: "YourApp", dependencies: [.product(name: "Feedpulse", package: "feedpulse-ios")]),
@@ -37,7 +37,7 @@ targets: [
 `Podfile` に追加して `pod install` を実行する（トランクには未公開なので Git とタグを指定する）。
 
 ```ruby
-pod 'Feedpulse', :git => 'https://github.com/lv-kit/feedpulse-ios.git', :tag => '0.3.0'
+pod 'Feedpulse', :git => 'https://github.com/stargazy-xyz/feedpulse-ios.git', :tag => '0.3.0'
 ```
 
 導入後は `import Feedpulse` で使える。Info.plist の追加設定は要らない。
@@ -229,7 +229,7 @@ id / screen / path の上限は ingest の `MAX_TARGET_*` と同じ。超過し�
 
 ## テスト
 
-契約 fixture（`Tests/FeedpulseTests/Fixtures/contract.json` と `schemas/`）は lv-kit/feedpulse-web の `packages/shared/src/native/` からの複製（web の `0d52237` 時点）。契約が変わったら置き換える。
+契約 fixture（`Tests/FeedpulseTests/Fixtures/contract.json` と `schemas/`）は stargazy-xyz/feedpulse-web の `packages/shared/src/native/` からの複製（web の `0d52237` 時点）。契約が変わったら置き換える。
 
 ```sh
 swift test   # macOS: 契約テスト・再送・キャッシュ・検証・target 型（UIKit 依存のピッカーを除く）
