@@ -1,7 +1,7 @@
 # FeedPulse iOS — エージェント向けガイド
 
 FeedPulse（Cloudflare Workers 上のフィードバック収集・配信 SaaS）の iOS 向けクライアント。Swift / Xcode ベースのネイティブアプリ。
-バックエンド API は `lv-kit/feedpulse-web` の `apps/ingest`（公開 API）。API の仕様変更はそちらを正とする。
+バックエンド API は `stargazy-xyz/feedpulse-web` の `apps/ingest`（公開 API）。API の仕様変更はそちらを正とする。
 
 定義されていないコマンドを推測で書かない。
 
@@ -33,7 +33,7 @@ Branch protection に必須ステータスチェック `CI` が残っている�
 
 ## API 契約
 
-- 正本は `lv-kit/feedpulse-web` の `packages/shared/src/native/`。`Tests/FeedpulseTests/Fixtures/contract.json` と `schemas/` はその複製で、手で編集しない
+- 正本は `stargazy-xyz/feedpulse-web` の `packages/shared/src/native/`。`Tests/FeedpulseTests/Fixtures/contract.json` と `schemas/` はその複製で、手で編集しない
 - 契約が変わったら、正本の fixture で置き換え、README の複製元コミットの記載も更新する。`ContractTests.swift` が fixture を再生して SDK を検証する
 - 他の SDK（android / rn / flutter）と契約・挙動を揃える。仕様の追加・変更は正本側で決める
 
