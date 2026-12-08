@@ -229,7 +229,7 @@ id / screen / path の上限は ingest の `MAX_TARGET_*` と同じ。超過し�
 
 ## テスト
 
-契約 fixture（`Tests/FeedpulseTests/Fixtures/contract.json` と `schemas/`）は stargazy-xyz/feedpulse-web の `packages/shared/src/native/` からの複製（web の `0d52237` 時点）。契約が変わったら置き換える。
+契約 fixture（`Tests/FeedpulseTests/Fixtures/contract.json` と `schemas/`）は stargazy-xyz/feedpulse-web の `packages/shared/src/native/` からの複製。契約が変わったら置き換える。
 
 ```sh
 swift test   # macOS: 契約テスト・再送・キャッシュ・検証・target 型（UIKit 依存のピッカーを除く）
