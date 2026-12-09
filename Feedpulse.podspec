@@ -7,7 +7,7 @@ Pod::Spec.new do |s|
   s.authors      = "lv-kit"
   s.source       = { :git => "https://github.com/stargazy-xyz/feedpulse-ios.git", :tag => s.version.to_s }
   s.platforms    = { :ios => "15.0" }
-  s.swift_version = "5.9"
+  s.swift_version = "6.0"
   s.frameworks   = "DeviceCheck", "Security", "CryptoKit"
   s.source_files = "Sources/Feedpulse/**/*.swift"
 end

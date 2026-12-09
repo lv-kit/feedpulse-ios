@@ -159,7 +159,8 @@ enum Contract {
         return try Data(contentsOf: url)
     }
 
-    static let fixtures: [String: ContractFixture] = {
+    // `[String: Any]` は Sendable にできない。初期化後は読み取りだけ。
+    nonisolated(unsafe) static let fixtures: [String: ContractFixture] = {
         let root = try! JSONSerialization.jsonObject(with: resource("contract.json")) as! [String: Any]
         var out: [String: ContractFixture] = [:]
         for raw in root["fixtures"] as! [[String: Any]] {

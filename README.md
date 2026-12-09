@@ -15,7 +15,7 @@ Feedpulse iOS SDK（SwiftPM / CocoaPods）。ヘッドレスで UI は同梱し�
 
 > **利用には Feedpulse への登録が必要。** SDK を使う前に <https://feedpulse.stargazy.xyz/> でアカウントを登録し、プロジェクトを作成して公開鍵（`pk_`）を発行する。
 
-要件: iOS 15.0 以上 / Swift 5.9 以上。現時点では SwiftPM / CocoaPods のレジストリには未公開で、Git のタグ（最新は `0.3.1`）から取得する。
+要件: iOS 15.0 以上 / Swift 6.0 以上（Xcode 16 以上）。現時点では SwiftPM / CocoaPods のレジストリには未公開で、Git のタグ（最新は `0.3.1`）から取得する。
 
 ### Swift Package Manager
 

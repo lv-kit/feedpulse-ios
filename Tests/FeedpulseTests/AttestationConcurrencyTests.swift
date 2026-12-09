@@ -81,7 +81,7 @@ final class AttestationConcurrencyTests: XCTestCase {
         let store = InMemoryKeyStore("b2xk")
         let service = SuspendingService()
         let p = AppAttestProvider(service: service, keyStore: store)
-        let pending = Task { try await p.payload(forChallenge: challenge) }
+        let pending = Task { [challenge] in try await p.payload(forChallenge: challenge) }
         await service.waitUntilSuspended()          // 旧鍵の assertion を保留
         await p.accepted(.attestation(keyId: "bmV3", attestation: "YQ=="))  // その間に新鍵を受理
         service.release()                            // 旧鍵の assertion が失敗

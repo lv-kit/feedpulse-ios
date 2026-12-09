@@ -145,11 +145,15 @@ public final class AppAttestProvider: FeedpulseAttestationProvider, @unchecked S
         memoryKeyId = nil
     }
 
+    private func remember(_ keyId: String) {
+        lock.lock(); defer { lock.unlock() }
+        keyStore.save(keyId)
+        memoryKeyId = keyId
+    }
+
     public func accepted(_ payload: FeedpulseAttestationPayload) async {
         if case .attestation(let keyId, _) = payload {
-            lock.lock(); defer { lock.unlock() }
-            keyStore.save(keyId)
-            memoryKeyId = keyId
+            remember(keyId)
         }
     }
 

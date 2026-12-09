@@ -106,7 +106,11 @@ struct Retrier {
     var maxDelay: TimeInterval = 8
     var env: FeedpulseEnvironment
 
-    func run<T>(_ operation: () async throws -> T) async throws -> T {
+    /// `operation` は呼び出し元の actor 上で実行する。
+    func run<T>(
+        isolation: isolated (any Actor)? = #isolation,
+        _ operation: () async throws -> T
+    ) async throws -> T {
         var attempt = 1
         while true {
             do {

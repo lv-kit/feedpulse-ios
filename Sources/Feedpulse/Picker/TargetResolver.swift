@@ -6,6 +6,7 @@ import WebKit
 ///
 /// 取得しないもの: `UITextField` / `UITextView` の値、`isSecureTextEntry` の入力に紐づく文言。
 /// 読むのは `accessibilityIdentifier` / `accessibilityLabel` / クラス名 / frame だけ。
+@MainActor
 enum TargetResolver {
     /// `window` 内の `point`（window 座標）にある要素を特定する。
     static func resolve(
@@ -152,7 +153,7 @@ enum TargetResolver {
 
     /// WebView の URL を `screen` に使える形にする。クエリとフラグメントは落とす（トークン等が混ざりうるため）。
     /// http / https 以外（`file:` / `about:` など）は ingest が target ごと捨てるので nil（画面名へフォールバックする）。
-    static func webScreen(_ url: URL?) -> String? {
+    nonisolated static func webScreen(_ url: URL?) -> String? {
         guard let url, var c = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let scheme = c.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return nil }
         c.query = nil

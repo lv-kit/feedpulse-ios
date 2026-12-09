@@ -62,16 +62,16 @@ public struct FeedpulseConfiguration: Sendable {
 }
 
 /// 時刻・待機・乱数など、テストで差し替える依存。
-struct FeedpulseEnvironment: @unchecked Sendable {
-    var now: () -> Date = { Date() }
-    var sleep: (TimeInterval) async throws -> Void = { seconds in
+struct FeedpulseEnvironment: Sendable {
+    var now: @Sendable () -> Date = { Date() }
+    var sleep: @Sendable (TimeInterval) async throws -> Void = { seconds in
         try await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
     }
     /// 0..<1。再送の揺らぎ（jitter）に使う。
-    var random: () -> Double = { Double.random(in: 0..<1) }
-    var autoContext: () -> AutoContext = { AutoContext.current() }
+    var random: @Sendable () -> Double = { Double.random(in: 0..<1) }
+    var autoContext: @Sendable () -> AutoContext = { AutoContext.current() }
     /// アプリのバイナリ版（`CFBundleShortVersionString` / `CFBundleVersion`）。
-    var bundleVersion: () -> (version: String?, build: String?) = {
+    var bundleVersion: @Sendable () -> (version: String?, build: String?) = {
         let info = Bundle.main.infoDictionary
         return (info?["CFBundleShortVersionString"] as? String, info?["CFBundleVersion"] as? String)
     }
