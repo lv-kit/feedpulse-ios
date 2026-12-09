@@ -126,21 +126,27 @@ extension Feedpulse {
         labelLimit: Int = FeedpulseTargetLimits.defaultLabel,
         scene: UIWindowScene? = nil
     ) async throws -> FeedpulseTarget {
-        var session: FeedpulsePickerSession?
+        let handle = SessionHandle()
         let result: Result<FeedpulseTarget, FeedpulsePickError> = await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
-                session = pickTarget(screenName: screenName, labelLimit: labelLimit, scene: scene) {
+                handle.session = pickTarget(screenName: screenName, labelLimit: labelLimit, scene: scene) {
                     continuation.resume(returning: $0)
                 }
             }
         } onCancel: {
-            Task { @MainActor in session?.cancel() }
+            Task { @MainActor in handle.session?.cancel() }
         }
         if Task.isCancelled, case .failure(.cancelled) = result { throw CancellationError() }
         return try result.get()
     }
 
     // MARK: 内部
+
+    /// キャンセルハンドラ（`@Sendable`）へハンドルを渡す箱。中身は MainActor だけが触る。
+    @MainActor
+    private final class SessionHandle {
+        var session: FeedpulsePickerSession?
+    }
 
     @MainActor
     private static func foregroundScene() -> UIWindowScene? {

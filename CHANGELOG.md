@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **破壊的変更**: ビルドに Swift 6.0 以上（Xcode 16 以上）が必要。SDK を Swift 6 言語モードでビルドする。対応 OS（iOS 15 以上）と公開 API に変更はない。
+
 ## 0.3.1
 
 - `Feedpulse.podspec` のリポジトリ URL を `stargazy-xyz/feedpulse-ios` に変更。SDK のコードの変更はない。
