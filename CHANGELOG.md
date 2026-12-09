@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- `Feedpulse.podspec` のリポジトリ URL を `stargazy-xyz/feedpulse-ios` に変更。SDK のコードの変更はない。
+
 ## 0.3.0
 
 - 投稿の `context.app` にアプリのバージョン（`CFBundleShortVersionString`）とビルド（`CFBundleVersion`）を載せる。`FeedpulseConfiguration` に任意の `appVersion` / `appBuild` / `environment` を追加（指定があれば自動取得より優先。`environment` は指定時のみ送る）。
