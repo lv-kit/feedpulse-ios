@@ -41,92 +41,29 @@ Branch protection に必須ステータスチェック `CI` が残っている�
 
 手順は `RELEASING.md`。バージョンは `Feedpulse.podspec` の `version` と `CHANGELOG.md`。タグ付けと Releases の作成はメンテナが行う。エージェントはタグを打たない。
 
-## 言語ルール
+## 常時守ること（最小ダイジェスト）
 
-- **Issue・PR（タイトル・本文・コメント・レビュー返信）・コミットメッセージ**: 日本語
-- **コード・識別子・コマンド・ログ出力**: 原文のまま（英語のまま書く）
-
-## Git の運用
-
-- force-push 禁止
-- rebase 禁止（履歴を書き換えない）
-- `main` への取り込みは merge（merge commit または GitHub の merge。rebase merge は使わない）
-- `git commit --no-verify` 禁止（フックを迂回しない）
-- 新規作業（ブランチ・worktree を切る、実装・修正に着手する）の前に、`git fetch origin` で最新の `origin/main` を取り込み、ブランチは最新の `origin/main` から切る。既存の作業ブランチで再開するときも、先に最新の `origin/main` を取り込む（rebase は使わず merge）
-
-## 秘密情報
-
-- 秘密値・本番キー・署名鍵・証明書・プロビジョニングプロファイルをコミットしない
-- API キーや環境ごとの値はリポジトリ外で管理する。置いてよいのはダミー値の雛形ファイル（`*.example` 等）だけ
-
-## 変更後の流れ
-
-ファイルを変更したら、PR の作成まで行う。コミットだけで終わらせない。
-
-1. 変更内容に応じて、ビルドと該当テストを実行する
-2. 日本語のコミットメッセージでコミットする（「Git の運用」に従う）
-3. ブランチを push する
-4. `main` 向けの PR を作成する（「PR の書き方」に従う）
-
-ファイルを変更しない作業（調査・質問への回答）には適用しない。ユーザーが「コミットまで」「PR は不要」など範囲を指定したときは、その指示を優先する。
-
-## PR の書き方
-
-- 本文に `Closes` / `Fixes` / `Resolves` を勝手に書かない（リンク Issue の自動クローズはメンテナが判断）
-- 画面・UI に関わる PR には変更前後のスクリーンショットを付ける
-
-## エージェント向け注意
-
+- 推測で実装しない。仕様・挙動が不明なときはコードと README で確認するか、ユーザーへ確認する
+- 依頼されたスコープを超えて変更しない。範囲外の問題は報告にとどめる
+- force-push 禁止、rebase 禁止、`git commit --no-verify` 禁止。`main` への取り込みは merge
+- 秘密値・署名鍵・証明書・プロビジョニングプロファイルをコミットしない
 - 本番環境・本番データには接続しない
+- タグ付けと公開（リリース）はメンテナだけが行う。エージェントはタグを打たず、公開しない
+- PR 本文に `Closes` / `Fixes` / `Resolves` を勝手に書かない（Issue のクローズはメンテナが判断する）
+- PR の merge は `.agents/rules/worktree-pr-merge.md` に従う。未対応の PR コメントやブロッキング指摘が残るとき、本番デプロイ・課金ジョブの起動・第三者リソースや認証情報の変更を伴うときは merge せず報告する。このファイルに追加の停止条件があれば併せて守る
 
-## コンテキスト節約
+## 状況別に読むルール
 
-- ファイル全体を読む前に検索し、必要な箇所だけ読む
-- コード検索は [semble](https://github.com/MinishLab/semble) を grep より優先する。`semble --version` で確認し、無ければ `uvx --from "semble[mcp]" semble` を使う。どちらも使えなければ grep
-  - 検索: `semble search "自然言語またはシンボル名" . --top-k 10`（ドキュメント・設定は `--content docs` / `config` / `all`）
-  - 類似箇所: `semble find-related <file> <line> .`
-  - 正規表現・完全一致の検索は grep（semble は正規表現検索ではない）
-  - 初回のみ Hugging Face からモデルを取得する。ネットワークが使えなければ grep
-- サブエージェントは次のときだけ使う。それ以外はメインで直接進める
-  - 検索・読み込みが大きく、メインのコンテキストを圧迫する
-  - 互いに依存しない調査を並列で回す（結果が出たら捨てられる文脈）
-  - 独立した検証（レビューなど）を、実装時の文脈なしで行わせる
-- 委譲は「文脈で分ける」。他とほぼ依存しない単位（独立した調査、インターフェースが明確な部品）を渡し、短い結果（`file:line` と結論）だけ返させる。モジュールや問題種別で担当を分けない
-- 同じファイル・データを触る作業、前の出力を次が使う作業は、同じコンテキストで続ける（受け渡しで情報が欠ける）
-- サブエージェントの要約は欠落しうる。実装判断の根拠にする前に、該当箇所をメインで読んで確認する
-- 作業手順・判断基準は `.claude/skills/` のスキルに置き、この文書へ足さない。スキルを追加するときは既存と重複しないか確認し、使われないものは削除する
-- 変更内容はファイル全体ではなく diff で示す
-- 決定済みの事項を蒸し返さない
-- タスクが変わるときは `/compact` か新規セッションを提案する
-- 回答は既定で短くする（詳細は求められたときだけ）
+規則の本文は `.agents/rules/` にある。`CLAUDE.md` の `@AGENTS.md` では読み込まれず、Codex など他のエージェントも自動では読まないので、次の状況になったら自分で該当ファイルを読む。
 
-## Worktree・PR・merge の運用
+- ブランチを切る・コミットする・push する、Issue・PR・コミットメッセージを書く前: `.agents/rules/git-workflow.md`
+- 変更を終えてコミット・PR 作成に進むとき（PR 本文を書く前を含む）: `.agents/rules/delivery-and-pr.md`
+- 秘密値・認証情報・本番環境・本番データに関わる作業の前: `.agents/rules/secrets-and-safety.md`
+- コードやファイルを広く検索・探索する前、サブエージェントへ委譲する前: `.agents/rules/context-saving.md`
+- PR の merge の可否を判断するとき、作業を終えて worktree を片付けるとき: `.agents/rules/worktree-pr-merge.md`
+- docs・README・仕様書を書く・直す前: `.agents/rules/spec-docs.md`
+- コードレビュー（ocr）を実行する前: `.agents/rules/code-review.md` と `.agents/rules/code-review-excluded-files.md`
 
-AIエージェントは、次の3点に従う。他の節に merge の承認を求める記述があっても、この節を優先する。
+## 質問の形式
 
-1. **worktree は後始末する。** 作業用に作成した git worktree は、作業を終了したとき、またはその PR を merge したときに削除する（`git worktree remove <path>`、不要になったローカルブランチの削除、`git worktree prune`）。未コミット・未 push の変更が残っているときは、削除せずユーザーへ報告する。
-2. **PR 作成までは自動で行う。** 変更を実装したら、確認を待たずにコミット・push・PR 作成まで実施する。
-3. **PR は自動で merge してよい。** ユーザーから「merge しない」「確認してから merge」などの明示的な指示がない限り、PR を merge する。次のときは merge せず、状況をユーザーへ報告する。
-   - 未対応の PR コメントや、ブロッキング指摘が残っている
-   - production へのデプロイ、課金ジョブの起動、第三者リソース・認証情報の変更を伴う（これらは従来どおりユーザーの明示承認を要する。この規定の対象外）
-
-## 仕様と docs の更新
-
-- 仕様書・設計書・README などの docs には、現在の仕様だけを書く。
-- issue や要望で仕様が変わるときは、同じ変更の中で関連する docs の該当箇所を新しい仕様に書き換え、不要になった旧仕様は削除する（追記して積み上げない）。
-- issue 番号・日付・変更履歴・「以前は〜だった」を docs 本文に書かない。経緯は issue・PR・コミットメッセージに残す。issue の内容（番号、タイトル、本文、コメントの要約、リンク）を仕様書へ転記・引用・参照しない。
-- 仕様が変わらないときは docs を変更しない。
-- 変更のたびに、関連する docs が現在のコードと一致しているかを確認する。
-
-## コードレビュー
-
-コードレビューは Open Code Review（`@alibaba-group/open-code-review`、`ocr`）のデリゲーションモードで行う。`ocr` がファイル選定とルール解決を担い、レビュー自体は実行中のエージェント自身のモデルが行う（OCR側のLLM設定・APIキーは不要）。他のレビュー手段では代替しない。
-
-- Claude Code: `/open-code-review:delegate-review`（プロジェクト設定でプラグインを有効化済み。プロジェクトコマンド `/delegate-review` も同等）。使えない環境では `open-code-review-delegate` スキル。
-- Codex / Gemini CLI / Antigravity（ローカル・Cloudとも）: `open-code-review-delegate` スキル（`.agents/skills/open-code-review-delegate/SKILL.md`）。
-- 対象の指定: 作業ツリーは引数なし、PR範囲は `--from <base> --to <head>`、単一コミットは `--commit <hash>`（いずれも `ocr delegate preview` / `ocr delegate rule` に同じ指定を渡す）。
-- クラウド環境（Claude Code Cloud / Codex Cloud など、`ocr` が導入済みとは限らない環境）では、レビューの前に必ず `npm i -g @alibaba-group/open-code-review` を実行し、`ocr --version` で導入を確認する。ローカルでは `ocr` が無いときだけ導入する。導入・実行に失敗したらレビューを完了扱いにせず、理由を報告する。`ocr review` / `ocr scan` と `ocr config`、APIキーの入力は使わない。
-- デリゲーションレビューのレビュー本体は専用エージェント `ocr-delegate-reviewer` に委譲する。モデルは Claude Code=Opus 5.5 / medium、Codex=GPT-6.1 Terra / medium、Gemini CLI・Antigravity=Gemini 3.8 Flash / medium に固定する（Claude Code `.claude/agents/`、Codex `.codex/agents/`、Gemini `.gemini/agents/`。Antigravity は `agy --model gemini-3.8-flash-medium --mode plan --sandbox` で `open-code-review-delegate` スキルの手順を実行）。エージェントが使えない環境では実行中のモデルのまま実行してよく、その場合はレポートに使ったモデルを明記する。
-- 指摘は該当ファイル・行を読んで妥当性を確認してから修正する。
-- `ocr delegate preview` が除外したファイル（Excluded。Markdown などの文書、未対応拡張子）は `ocr` ではレビューできない。除外された文書は、実行中のモデル自身が差分を直接読んでレビューする（記述の誤り、既存仕様・実装・他の文書との矛盾、古い記述の残り、リンク切れ、手順の再現性）。除外ファイルを未レビューのまま完了扱いにしない。
-- レポートでは「`ocr` の対象」と「モデルが直接レビューした文書」を分けて示し、後者も網羅状況（`reviewed` / `skipped`）に含める。
+- 不明点が判断・実装に影響するなら、必ずユーザーに確認する。質問は1つずつ、ボタン、ラジオボタン、チェックボックスなど、タップで回答できる選択式で行う。

@@ -1,4 +1,6 @@
 {
+  "model": "sonnet",
+  "effortLevel": "medium",
   "extraKnownMarketplaces": {
     "open-code-review": {
       "source": {
@@ -9,5 +11,23 @@
   },
   "enabledPlugins": {
     "open-code-review@open-code-review": true
+  },
+  "permissions": {
+    "allow": [
+      "Bash(swift test:*)",
+      "Bash(swift build:*)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/.dev.vars)",
+      "Edit(**/.env)",
+      "Edit(**/.dev.vars)",
+      "Edit(**/.env.local)",
+      "Edit(**/.env.*.local)",
+      "Read(**/.dev.vars.*)",
+      "Edit(**/.dev.vars.*)"
+    ]
   }
 }
