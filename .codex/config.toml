@@ -1,0 +1,2 @@
+# Codex の既定。sandbox / approval は既定（安全側）のまま変更しない。
+model_reasoning_effort = "medium"
